@@ -11,6 +11,7 @@ Known set codes in current use:
 - `UNL` = Unleashed
 - `VEN` = Vendetta
 - `RAD` = Radiance
+- `LGC` = Legacy (preview cards; images are `temporary` sources)
 
 Primary tool:
 
@@ -127,7 +128,7 @@ Behavior:
 - writes `<card-id>.jpg`
 - skips files that already exist
 - fetches source art from Piltover's current `image_url`
-- converts source files to JPEG with `/usr/bin/sips`
+- converts source files to baseline JPEG with Pillow (`pip install Pillow`; works on Windows/Linux/macOS)
 
 Important:
 
