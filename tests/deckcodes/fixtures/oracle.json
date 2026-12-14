@@ -1,0 +1,180 @@
+[
+  {
+    "name": "v5 13x VEN-097",
+    "code": "CUAACDIBAECQAYIAAA",
+    "decoded": {
+      "mainDeck": [
+        {
+          "cardCode": "VEN-097",
+          "count": 13
+        }
+      ],
+      "sideboard": []
+    }
+  },
+  {
+    "name": "v5 40x VEN-097",
+    "code": "CUAACKABAECQAYIAAA",
+    "decoded": {
+      "mainDeck": [
+        {
+          "cardCode": "VEN-097",
+          "count": 40
+        }
+      ],
+      "sideboard": []
+    }
+  },
+  {
+    "name": "v5 20x VEN-097 + side 4x VEN-050",
+    "code": "CUAACFABAECQAYIBAQAQCBIAGIAA",
+    "decoded": {
+      "mainDeck": [
+        {
+          "cardCode": "VEN-097",
+          "count": 20
+        }
+      ],
+      "sideboard": [
+        {
+          "cardCode": "VEN-050",
+          "count": 4
+        }
+      ]
+    }
+  },
+  {
+    "name": "v5 128x VEN-097",
+    "code": "CUAADAABAEAQKADBAAAA",
+    "decoded": {
+      "mainDeck": [
+        {
+          "cardCode": "VEN-097",
+          "count": 128
+        }
+      ],
+      "sideboard": []
+    }
+  },
+  {
+    "name": "v5 200x VEN-097",
+    "code": "CUAADSABAEAQKADBAAAA",
+    "decoded": {
+      "mainDeck": [
+        {
+          "cardCode": "VEN-097",
+          "count": 200
+        }
+      ],
+      "sideboard": []
+    }
+  },
+  {
+    "name": "SP VEN-SP1 x3",
+    "code": "CUAQCAYBAECQAAQBAAAA",
+    "decoded": {
+      "mainDeck": [
+        {
+          "cardCode": "VEN-SP1",
+          "count": 3
+        }
+      ],
+      "sideboard": []
+    }
+  },
+  {
+    "name": "SP VEN-SP1a x3",
+    "code": "CUAQCAYBAECQCAQBAAAA",
+    "decoded": {
+      "mainDeck": [
+        {
+          "cardCode": "VEN-SP1a",
+          "count": 3
+        }
+      ],
+      "sideboard": []
+    }
+  },
+  {
+    "name": "SP mixed 001/SP1/SP2",
+    "code": "CUAQCAYBAMCQAAABAIAQEAQAAA",
+    "decoded": {
+      "mainDeck": [
+        {
+          "cardCode": "VEN-001",
+          "count": 3
+        },
+        {
+          "cardCode": "VEN-SP1",
+          "count": 3
+        },
+        {
+          "cardCode": "VEN-SP2",
+          "count": 3
+        }
+      ],
+      "sideboard": []
+    }
+  },
+  {
+    "name": "LGC-029 x1",
+    "code": "CMAAAAAAAAAAAAAAAAAACAIHAAOQAAAAAA",
+    "decoded": {
+      "mainDeck": [
+        {
+          "cardCode": "LGC-029",
+          "count": 1
+        }
+      ],
+      "sideboard": []
+    }
+  },
+  {
+    "name": "LGC + VEN-SP1 + RAD-SP5 champion deck",
+    "code": "CUAQGAYBAEDQAAA5AIAQCBYAAAUQCAQBAUAAEAIBAYAAEBIBAIAQCBYAACDQCAIFAABAC",
+    "decoded": {
+      "mainDeck": [
+        {
+          "cardCode": "LGC-029",
+          "count": 3
+        },
+        {
+          "cardCode": "LGC-041",
+          "count": 2
+        },
+        {
+          "cardCode": "VEN-SP1",
+          "count": 1
+        },
+        {
+          "cardCode": "RAD-SP5",
+          "count": 1
+        }
+      ],
+      "sideboard": [
+        {
+          "cardCode": "LGC-135",
+          "count": 2
+        }
+      ],
+      "chosenChampion": "VEN-SP1"
+    }
+  },
+  {
+    "name": "LGC rune + high count",
+    "code": "CQAQCBYAACVQCAAAAAAAAAAAAAAQCBQBAEDAAAAAAAAAA",
+    "decoded": {
+      "mainDeck": [
+        {
+          "cardCode": "LGC-171",
+          "count": 12
+        },
+        {
+          "cardCode": "RAD-R06a",
+          "count": 3
+        }
+      ],
+      "sideboard": []
+    }
+  }
+]
