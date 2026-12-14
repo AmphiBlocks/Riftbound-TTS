@@ -12,6 +12,10 @@
 *.csv   text eol=lf
 *.html  text eol=lf
 .git*   text eol=lf
+*.js    text eol=lf
+*.cs    text eol=lf
+*.csproj text eol=lf
+*.ps1   text eol=lf
 
 *.jpg   binary
 *.jpeg  binary
@@ -20,3 +24,6 @@
 *.pdn   binary
 *.pdf   binary
 *.pyc   binary
+*.dll   binary
+*.exe   binary
+*.bson  binary
