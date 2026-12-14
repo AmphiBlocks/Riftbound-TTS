@@ -1806,5 +1806,57 @@
   "RAD-SP5": {
     "image_url": "https://cdn.piltoverarchive.com/cards/RAD-SP5.webp",
     "image_source": "official"
+  },
+  "LGC-029": {
+    "image_url": "https://cdn.piltoverarchive.com/temporary/1797231121804-tsz8cmjphn.png",
+    "image_source": "temporary"
+  },
+  "LGC-041": {
+    "image_url": "https://cdn.piltoverarchive.com/temporary/1797208425942-lhzqyvehvuc.jpg",
+    "image_source": "temporary"
+  },
+  "LGC-056": {
+    "image_url": "https://cdn.piltoverarchive.com/temporary/1797231138634-epyk3loejks.png",
+    "image_source": "temporary"
+  },
+  "LGC-095": {
+    "image_url": "https://cdn.piltoverarchive.com/temporary/1797231151150-8j5g94rvk66.png",
+    "image_source": "temporary"
+  },
+  "LGC-135": {
+    "image_url": "https://cdn.piltoverarchive.com/temporary/1797231161802-7v4z7o49zry.png",
+    "image_source": "temporary"
+  },
+  "LGC-171": {
+    "image_url": "https://cdn.piltoverarchive.com/temporary/1797231173584-hq6614y9awu.png",
+    "image_source": "temporary"
+  },
+  "LGC-205": {
+    "image_url": "https://cdn.piltoverarchive.com/temporary/1797231185126-7c28kv0ifcg.png",
+    "image_source": "temporary"
+  },
+  "LGC-214": {
+    "image_url": "https://cdn.piltoverarchive.com/temporary/1797231202999-hekw4x0ecrs.png",
+    "image_source": "temporary"
+  },
+  "LGC-223": {
+    "image_url": "https://cdn.piltoverarchive.com/temporary/1797231213951-zngyjt4cx9m.png",
+    "image_source": "temporary"
+  },
+  "LGC-239": {
+    "image_url": "https://cdn.piltoverarchive.com/temporary/1797231229825-0y63yoj400wm.png",
+    "image_source": "temporary"
+  },
+  "LGC-252": {
+    "image_url": "https://cdn.piltoverarchive.com/temporary/1797231191759-ljv9aqm5wt.png",
+    "image_source": "temporary"
+  },
+  "LGC-T06": {
+    "image_url": "https://cdn.piltoverarchive.com/temporary/1797231348894-iwemfjjx5y.png",
+    "image_source": "temporary"
+  },
+  "LGC-T07": {
+    "image_url": "https://cdn.piltoverarchive.com/temporary/1797231380375-jdecz1ni6do.png",
+    "image_source": "temporary"
   }
 }
