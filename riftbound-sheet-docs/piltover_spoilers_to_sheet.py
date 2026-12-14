@@ -467,6 +467,12 @@ def is_supported_card_id(set_code, card_id):
             rf"{set_code}-T\d{{2}}",
             rf"{set_code}-SP\d+",
         ),
+        "LGC": (
+            rf"{set_code}-\d{{3}}(?:a|s)?",
+            rf"{set_code}-R\d{{2}}a?",
+            rf"{set_code}-T\d{{2}}",
+            rf"{set_code}-SP\d+",
+        ),
     }
     return any(re.fullmatch(pattern, card_id) for pattern in patterns.get(set_code, ()))
 
@@ -704,10 +710,12 @@ def enrich_row(entries, entry_map, payload, payload_index):
 
 
 def page_count(decoded_text):
-    matches = re.findall(r'"currentPage":(\d+),"totalPages":(\d+)', decoded_text)
+    # Piltover's payload has shipped both `"currentPage":N,"totalPages":M` and a bare
+    # `"totalPages":M` (2026-12); the old pattern silently capped scrapes at page 1.
+    matches = re.findall(r'"totalPages":(\d+)', decoded_text)
     if not matches:
         return 1
-    return max(int(total) for _, total in matches)
+    return max(int(total) for total in matches)
 
 
 def extract_cards_from_text(decoded_text, set_code):
@@ -869,7 +877,10 @@ def extract_cards(set_code):
         rows.extend(extract_cards_from_text(decoded_text, set_code))
     rows.extend(extract_cards_from_text(fetch_piltover_new_text(), set_code))
     rows.extend(extract_riftstorm_cards(set_code))
-    rows.extend(extract_riftbound_org_cards(set_code, {row["card-id"]: row for row in rows}))
+    try:
+        rows.extend(extract_riftbound_org_cards(set_code, {row["card-id"]: row for row in rows}))
+    except Exception as exc:  # third-party fallback source; never block the Piltover scrape
+        print(f"warning: riftbound.org fallback skipped: {exc}", file=sys.stderr)
     deduped = {}
     for row in rows:
         existing = deduped.get(row["card-id"])
@@ -882,6 +893,7 @@ def set_code_to_set_name(set_code):
         "UNL": "Unleashed",
         "VEN": "Vendetta",
         "RAD": "Radiance",
+        "LGC": "Legacy",
     }
     return mapping.get(set_code, set_code)
 
@@ -1383,6 +1395,26 @@ def upsert_rows(rows, token):
     }
 
 
+def convert_to_jpeg(src_path, out_path):
+    """Convert any downloaded image (webp/png/jpg) to a baseline RGB JPEG.
+
+    Uses Pillow so it works on Windows/Linux/macOS (previously macOS-only `sips`).
+    """
+    try:
+        from PIL import Image
+    except ImportError as exc:  # pragma: no cover - depends on local env
+        raise RuntimeError("Pillow is required for --download-jpg-dir: pip install Pillow") from exc
+    with Image.open(src_path) as img:
+        if img.mode not in ("RGB", "L"):
+            background = Image.new("RGB", img.size, (0, 0, 0))
+            rgba = img.convert("RGBA")
+            background.paste(rgba, mask=rgba.split()[-1])
+            img = background
+        elif img.mode == "L":
+            img = img.convert("RGB")
+        img.save(out_path, format="JPEG", quality=90, optimize=True, progressive=False)
+
+
 def download_images(rows, jpg_dir, force_card_ids=None):
     jpg_dir = Path(jpg_dir)
     jpg_dir.mkdir(parents=True, exist_ok=True)
@@ -1427,12 +1459,7 @@ def download_images(rows, jpg_dir, force_card_ids=None):
                 timeout=60,
             ) as resp:
                 tmp_path.write_bytes(resp.read())
-            subprocess.run(
-                ["/usr/bin/sips", "-s", "format", "jpeg", str(tmp_path), "--out", str(out_path)],
-                check=True,
-                capture_output=True,
-                text=True,
-            )
+            convert_to_jpeg(tmp_path, out_path)
             source_meta[card_id] = {"image_url": image_url, "image_source": image_source}
             downloaded.append({"card-id": card_id, "path": str(out_path), "source": image_url})
         except Exception as exc:
@@ -1463,7 +1490,16 @@ def main():
     parser.add_argument("--write-value", default="")
     parser.add_argument("--write-value-file", default="")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument(
+        "--only-card-id-regex",
+        default="",
+        help="Limit scraped rows (for --json/--append-sheet/--download-jpg-dir) to card ids "
+        "fully matching this regex, e.g. 'VEN-SP\\d+'. Use this to add new rows without "
+        "re-upserting a whole set.",
+    )
     args = parser.parse_args()
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
 
     if args.read_range:
         token = read_sheet_token()
@@ -1481,6 +1517,8 @@ def main():
         return
 
     rows = extract_cards(args.set)
+    if args.only_card_id_regex:
+        rows = [row for row in rows if re.fullmatch(args.only_card_id_regex, row["card-id"])]
     if args.download_jpg_dir:
         if args.download_card_id:
             wanted = set(args.download_card_id)
