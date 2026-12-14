@@ -1376,8 +1376,20 @@ end
 
 function DecodeDeckCodeToTables(code)
   local mod = Riftbound_DeckCodes or Global.getVar("Riftbound_DeckCodes")
-  local json = mod.call("decode_json", { code = code })
-  return JSON.decode(json)
+  if not mod then
+    return nil
+  end
+  -- decode_json returns nil (or errors) for text that isn't a deck code;
+  -- return nil so importResolvedDeckText falls through to the other formats
+  local ok, json = pcall(mod.call, "decode_json", { code = code })
+  if not ok or type(json) ~= "string" then
+    return nil
+  end
+  local decoded = JSON.decode(json)
+  if type(decoded) ~= "table" then
+    return nil
+  end
+  return decoded
 end
 
 -- Pixelborn-style deck decode for TTS (base64 + '$' delimited card codes)

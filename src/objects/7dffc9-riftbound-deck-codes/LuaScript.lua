@@ -137,6 +137,7 @@ local SET_MAP = rawget(_G, "SET_MAP") or {
     UNL = 4,
     VEN = 5,
     RAD = 6,
+    LGC = 7,
 }
 _G.SET_MAP = SET_MAP
 
@@ -226,13 +227,51 @@ local function groupBySetAndVariant(cards)
 end
 
 ---------------------------------------------------------------------
+-- CARD NUMBER (v4+ may prefix each number with a flag byte)
+---------------------------------------------------------------------
+local function readCardNumber(bytes, pos, flagged)
+    local flag = 0x00
+    if flagged then
+        if pos.pos > #bytes then
+            error("Unexpected EOF reading card number flag")
+        end
+        flag = bytes[pos.pos]
+        pos.pos = pos.pos + 1
+    end
+
+    local cardNumber = readVarint(bytes, pos)
+
+    if flag == 0x00 then
+        return string.format("%03d", cardNumber)
+    elseif flag == 0x01 then
+        return string.format("R%02d", cardNumber) -- rune
+    elseif flag == 0x02 then
+        return "SP" .. cardNumber -- special, unpadded
+    end
+
+    error("Unknown card number flag: " .. tostring(flag))
+end
+
+---------------------------------------------------------------------
 -- DECODE A SECTION (main deck or sideboard)
 ---------------------------------------------------------------------
-local function decodeDeckSection(bytes, pos, maxCount, signedSuffix)
+local function decodeDeckSection(bytes, pos, maxCount, signedSuffix, flagged, sparse)
     local results = {}
     signedSuffix = signedSuffix or "s"
 
-    for count = maxCount, 1, -1 do
+    -- v1-v4 walk every count from maxCount down to 1; v5+ ("sparse") list
+    -- only the counts that occur, high to low, each prefixed by the count itself
+    local steps = maxCount
+    if sparse then
+        steps = readVarint(bytes, pos)
+    end
+
+    for step = 1, steps do
+        local count = maxCount - step + 1
+        if sparse then
+            count = readVarint(bytes, pos)
+        end
+
         local numGroups, err = readVarint(bytes, pos)
         if not numGroups then
             error(err)
@@ -269,18 +308,10 @@ local function decodeDeckSection(bytes, pos, maxCount, signedSuffix)
             end
 
             for i = 1, numCards do
-                local cardNumber, err = readVarint(bytes, pos)
-                if not cardNumber then
-                    error(err)
-                end
+                local cardNumber = readCardNumber(bytes, pos, flagged)
 
                 table.insert(results, {
-                    cardCode = string.format(
-                        "%s-%03d%s",
-                        setCode,
-                        cardNumber,
-                        variantCode or ""
-                    ),
+                    cardCode = setCode .. "-" .. cardNumber .. (variantCode or ""),
                     count = count
                 })
             end
@@ -290,7 +321,7 @@ local function decodeDeckSection(bytes, pos, maxCount, signedSuffix)
     return results
 end
 
-local function decodeChosenChampion(bytes, pos, signedSuffix)
+local function decodeChosenChampion(bytes, pos, signedSuffix, flagged)
     signedSuffix = signedSuffix or "s"
 
     -- Read presence flag (exactly 1 byte)
@@ -327,18 +358,10 @@ local function decodeChosenChampion(bytes, pos, signedSuffix)
         variantCode = VARIANT_MAP_REV[varValue]
     end
 
-    -- Finally: card number (varint)
-    local cardNumber, err = readVarint(bytes, pos)
-    if not cardNumber then
-        error(err)
-    end
+    -- Finally: card number (varint, flagged like the deck sections)
+    local cardNumber = readCardNumber(bytes, pos, flagged)
 
-    return string.format(
-        "%s-%03d%s",
-        setCode,
-        cardNumber,
-        variantCode or ""
-    )
+    return setCode .. "-" .. cardNumber .. (variantCode or "")
 end
 
 ---------------------------------------------------------------------
@@ -377,7 +400,7 @@ end
 ---------------------------------------------------------------------
 function M.decode(code, options)
     local rawBytes = base32Decode(code)
-    if not rawBytes then
+    if not rawBytes or #rawBytes == 0 then
         return nil
     end
 
@@ -395,19 +418,37 @@ function M.decode(code, options)
         error("Unsupported format: " .. format)
     end
 
+    if version > 6 then
+        error("Unsupported version: " .. version)
+    end
+
+    -- v4 always flags card numbers; v5+ store a deck-level flag byte that
+    -- says whether they do (only decks with R/SP cards need it)
+    local flagged = version >= 4
+    if version >= 5 then
+        local prefixFlag = rawBytes[pos.pos]
+        pos.pos = pos.pos + 1
+        if prefixFlag == nil or prefixFlag > 1 then
+            error("Unsupported deck prefix flag: " .. tostring(prefixFlag))
+        end
+        flagged = prefixFlag == 1
+    end
+    local sparse = version >= 5
+
     -- Main deck
-    local main = decodeDeckSection(rawBytes, pos, 12, signedSuffix)
+    local main = decodeDeckSection(rawBytes, pos, 12, signedSuffix, flagged, sparse)
 
     -- Sideboard
     local side = {}
     if version >= 2 then
-        side = decodeDeckSection(rawBytes, pos, 3, signedSuffix)
+        side = decodeDeckSection(rawBytes, pos, 3, signedSuffix, flagged, sparse)
     end
 
     -- Chosen champion (version 3+)
+    -- v6 appends an additional-legends block after this, which isn't read here
     local chosenChampion = nil
     if version >= 3 then
-        chosenChampion = decodeChosenChampion(rawBytes, pos, signedSuffix)
+        chosenChampion = decodeChosenChampion(rawBytes, pos, signedSuffix, flagged)
     end
 
     return {
@@ -454,6 +495,9 @@ end
 function decode_json(params)
   local code = params.code
   local decoded = M.decode(code)
+  if not decoded then
+    return nil -- not a deck code
+  end
   return JSON.encode(decoded)
 end
 
