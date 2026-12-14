@@ -1,0 +1,99 @@
+<Panel
+  id="decklist_root"
+  width="380"
+  height="110"
+  position="0 0 -15"
+  rotation="0 0 180"
+  color="#1A2433EE"
+  cornerRadius="14"
+  padding="6 6 6 6"
+>
+  <!-- Outer accent border -->
+  <Panel
+    width="100%"
+    height="100%"
+    color="#FFDF2F44"
+    cornerRadius="12"
+    padding="1 1 1 1"
+  >
+    <!-- Inner panel -->
+    <Panel
+      width="100%"
+      height="100%"
+      color="#222E42FF"
+      cornerRadius="10"
+      padding="8 8 8 8"
+    >
+      <HorizontalLayout
+        width="100%"
+        height="100%"
+        spacing="10"
+        childAlignment="MiddleCenter"
+      >
+        <!-- LEFT IMAGE -->
+        <Image
+          id="import_icon"
+          image="https://steamusercontent-a.akamaihd.net/ugc/12405230528622771829/BA405BAD53CDE55389B7F38E81D6653A904E66C0/"
+          preserveAspect="true"
+          preferredWidth="64"
+          preferredHeight="64"
+          color="#FFFFFFFF"
+        />
+
+        <!-- RIGHT CONTENT -->
+        <VerticalLayout
+          width="100%"
+          height="100%"
+          spacing="8"
+          childAlignment="MiddleCenter"
+        >
+          <InputField
+            id="decklist_input"
+            preferredWidth="260"
+            minWidth="260"
+            minHeight="32"
+            maxHeight="32"
+            onEndEdit="setDecklistFromPlaymat"
+            placeholder="Deck Code, TTS Code, or URL"
+            cornerRadius="8"
+          />
+
+          <HorizontalLayout><Button
+            id="import_deck"
+            colors="#FF9F2F|#FFB45A|#E0871F|#1A2433"
+            fontStyle="Bold"
+            fontSize="18"
+            minHeight="34"
+            minWidth="230"
+            cornerRadius="10"
+            onClick="importRiftboundDeckFromPlaymat"
+          >
+            Import Deck
+          </Button>
+          <Button
+            id="import_deck"
+            colors="#CC4F2F|#FFB45A|#E0871F|#1A2433"
+            fontStyle="Bold"
+            fontSize="18"
+            minHeight="34"
+            minWidth="40"
+            maxWidth="34"
+            cornerRadius="10"
+            onClick="closeImportViewPlaymat"
+          >X</Button>
+        </HorizontalLayout>
+
+          <HorizontalLayout childAlignment="MiddleCenter" padding="20 0 0 0 ">
+            <Toggle
+              id="mini_cards_toggle"
+              onValueChanged="Global/toggleMiniCards"
+              textColor="#9999AAFF"
+              fontSize="12"
+            >Mini cards</Toggle>
+          </HorizontalLayout>
+
+        </VerticalLayout>
+      </HorizontalLayout>
+    </Panel>
+  </Panel>
+</Panel>

@@ -1,0 +1,6 @@
+{
+  "save": "Riftbound-LGS-Table.json",
+  "targets": [
+    { "name": "riftbound", "item": "3606647746", "derive": null }
+  ]
+}

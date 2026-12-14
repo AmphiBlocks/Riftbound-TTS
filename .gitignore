@@ -1,1 +1,4 @@
 riftbound-sheet-docs/google-oauth-*.json
+__pycache__/
+*.pyc
+build/
