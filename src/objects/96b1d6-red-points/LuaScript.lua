@@ -88,11 +88,6 @@ function setValue(newVal, player_color)
     rebuildUI()
     createButtons()    
     updateSave()
-
-    Global.call("onAdjustScoreRemote", {
-        player_color = player_color,
-        new_score = val
-    })
 end
 
 -- ---------- UTIL ----------

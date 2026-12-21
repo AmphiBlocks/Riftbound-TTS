@@ -94,111 +94,6 @@ function sendAnalytics(eventName, player, extra)
   )
 end
 
-local function sanitizePrivateData(data)
-  local out = {}
-
-  for k, v in pairs(data or {}) do
-    if k == "card_id" or k == "unitcard" or k == "gearcard" then
-      -- strip
-    else
-      out[k] = v
-    end
-  end
-
-  return out
-end
-
-local function getOrCreateNotebook(title, color)
-  local tabs = getNotebookTabs()
-
-  for _, t in ipairs(tabs) do
-    if t.title == title then
-      return t
-    end
-  end
-
-  local tab = {
-    title = title,
-    body  = "Replay v1",
-    color = color or "Grey"
-  }
-  addNotebookTab(tab)
-  return tab
-end
-
-local function appendToNotebook(title, line, color)
-  local tab = getOrCreateNotebook(title, "Grey")
-
-  if tab.body ~= "" then
-    tab.body = tab.body .. "\n"
-  end
-  tab.body = tab.body .. line
-
-  editNotebookTab(tab)
-end
-
-ReplayLog = {
-  seq = 0,
-  startTime = os.clock()
-}
-
-local function nowMs()
-  return math.floor((os.clock() - ReplayLog.startTime) * 1000)
-end
-
-local function encodeEvent(evt)
-  return JSON.encode(evt)
-end
-
-replay_log_enabled = false
-
-function ReplayLog.log(eventType, playerColor, data, visibility)
-  if not replay_log_enabled then return end
-  ReplayLog.seq = ReplayLog.seq + 1
-
-  local evt = {
-    meta = {
-      t = nowMs(),
-      seq = ReplayLog.seq,
-      v = 1,
-    },
-    type = eventType,
-    player = playerColor,
-    visibility = visibility or "public",
-    data = data or {}
-  }
-
-  local encoded = encodeEvent(evt)
-
-  appendToNotebook("Game Log (Global)", encoded, "Grey")
-
-  print(eventType)
-
-  local colors_to_iterate = isFourPlayerMode() and {"Red", "Blue", "Green", "Purple"} or {"Red", "Blue"}
-
-  for _, color in ipairs(colors_to_iterate) do
-    local title = "Game Log (" .. color .. ")"
-
-    if evt.visibility == "public" then
-      appendToNotebook(title, encoded, color)
-
-    elseif color == playerColor then
-      appendToNotebook(title, encoded, color)
-
-    else
-      local sanitizedEvt = {
-        meta = evt.meta,
-        type = evt.type,
-        player = evt.player,
-        visibility = "private_sanitized",
-        data = sanitizePrivateData(evt.data)
-      }
-
-      appendToNotebook(title, encodeEvent(sanitizedEvt), color)
-    end
-  end
-end
-
 function onLoad()
   analyticsSessionID = os.time()
   sendAnalytics("load", Player["White"], nil)
@@ -1608,9 +1503,6 @@ function importResolvedDeckText(player, deck_text, source)
     if decoded then
         analyticdata["format"] = "Deck Code"
         sendAnalytics("importDeck", player, analyticdata)
-        ReplayLog.log("IMPORT_DECK", player.color,
-          { analyticdata = analyticdata, deck_text = deck_text },
-          "private")
         if spawnRiftboundDecks(player, decoded.mainDeck, decoded.sideDeck, decoded.chosenChampion) then
             finalizeImport(player)
         end
@@ -1622,9 +1514,6 @@ function importResolvedDeckText(player, deck_text, source)
     if pixelled then
         analyticdata["format"] = "Pixelborn Code"
         sendAnalytics("importDeck", player, analyticdata)
-        ReplayLog.log("IMPORT_DECK", player.color,
-          { analyticdata = analyticdata, deck_text = deck_text },
-          "private")
         if spawnRiftboundDecks(player, pixelled, nil) then
             finalizeImport(player)
         end
@@ -1635,9 +1524,6 @@ function importResolvedDeckText(player, deck_text, source)
     if dotGGed then
       analyticdata["format"] = "DotGG Code"
       sendAnalytics("importDeck", player, analyticdata)
-      ReplayLog.log("IMPORT_DECK", player.color,
-        { analyticdata = analyticdata, deck_text = deck_text },
-        "private")
       if spawnRiftboundDecks(player, dotGGed, nil) then
           finalizeImport(player)
       end
@@ -1684,9 +1570,6 @@ function importResolvedDeckText(player, deck_text, source)
 
     analyticdata["format"] = "TTS Code"
     sendAnalytics("importDeck", player, analyticdata)
-    ReplayLog.log("IMPORT_DECK", player.color,
-      { analyticdata = analyticdata, deck_text = deck_text },
-      "private")
     if spawnRiftboundDecks(player, CardIDs, nil) then
         finalizeImport(player)
     end
@@ -2823,47 +2706,14 @@ end
 function onObjectLeaveZone(zone, obj)
   if not obj or obj.tag ~= "Card" then return end
   removeRevealCardPhysics(obj)
-
-  local data = parseGMNotes(obj.getGMNotes())
-
-  if zone.tag=="Hand" then
-    for _, color in ipairs({"Red", "Blue", "Green", "Purple"}) do
-      if zone.guid == playerhandzones[color] then
-        -- determine if it's face up or face down before we log private or public
-        ReplayLog.log("CARD_LEAVES_HAND", color,
-          { guid = obj.guid,
-            card_id = data.slug},
-          hidden and "private" or "public")
-      end
-    end
-  end
 end
 
 function onObjectLeaveContainer(container, leavingObject)
-    local cardName      = (leavingObject.getName() or ""):lower()
-    local containerName = (container.getName()     or ""):lower()
-
     if leavingObject.tag == "Card" then
       local data = parseGMNotes(leavingObject.getGMNotes())
       if data and data.type == "battlefield" then
         leavingObject.alt_view_angle = {0, 180, -90}
-      elseif data and data.type=="rune" then
-        ReplayLog.log("CHANNEL_RUNE", player_color,
-          { guid = leavingObject.guid,
-            card_id = data.slug},
-          "public")
-      elseif data and container.getName()=="main" then
-        for _, color in ipairs({"Red", "Blue", "Green", "Purple"}) do
-          if container == findPlayerDeckByName(color, "main") then
-          ReplayLog.log("CARD_LEAVES_CONTAINER", color,
-            { guid = leavingObject.guid,
-              deck = container.getName(),
-              card_id = data.slug},
-            "private")
-          end
-        end
       end
-
     end
 
     if container ~= nil and container.tag == "Deck" then
@@ -3978,164 +3828,13 @@ function onObjectDrop(player_color, obj)
     end
     return
   end
-
-  -- CARD ONLY FROM HERE
-  if obj.tag ~= "Card" then return end
-
-  local data = parseGMNotes(obj.getGMNotes())
-  if not data then return end
-
-  local hidden = isCardFaceDown(obj)
-  local guid   = obj.guid
-
-
---------------------------------------------------
-  -- DECKS (snap-based, intent-driven)
-  --------------------------------------------------
-  local playmat = getPlaymat(player_color)
-  if not playmat then return end
-  local flatpos = vector(pos.x, 0, pos.z)
-
-  for _, target_deck in ipairs({"main","rune","trash"}) do
-    local world = playmat.positionToWorld(getSnapPosition(playmat, target_deck))
-    world = vector(world[1], 0, world[3])
-    if (flatpos - world):magnitude() < 1.5 then
-      ReplayLog.log("CARD_ENTER_DECK", player_color,
-        { guid = guid, card_id = hidden, deck=target_deck and nil or data.slug },
-        hidden and "private" or "public")
-      return
-    end
-  end
-  --------------------------------------------------
-  -- BASE (bounds-based, per player color)
-  --------------------------------------------------
-  playerbase = getObjectFromGUID(playerbases[player_color])
-  if playerbase and objectIsInZone(obj, playerbase) then
-    ReplayLog.log("CARD_DROPPED_BASE", player_color,
-      { guid = guid, card_id = data.slug },
-      hidden and "private" or "public")
-    return
-  end
-
-  local hits = Physics.cast({
-    origin       = pos + vector(0,3,0),
-    direction    = {0,-1,0},
-    max_distance = 5,
-    type         = 1, -- ray
-  })
-
-  local battlefield_location = nil
-  local battlefield_list = isFourPlayerMode() and battlefieldsFFA or battlefields1v1
-
-  for _, hit in pairs(hits) do
-    local hitObj = hit.hit_object
-    if hitObj and hitObj.tag == "Tile" then
-      for location, bf_guid in pairs(battlefield_list) do
-        if bf_guid == hitObj.guid then
-          battlefield_location = location
-        end
-      end
-    end
-  end
-
-  if battlefield_location then
-    ReplayLog.log("CARD_DROPPED_BATTLEFIELD", player_color,
-      { guid = guid, card_id = data.slug, location = battlefield_location },
-      hidden and "private" or "public")
-    return
-  end
-
-
-end
-
-
-
-
-function onObjectEnterZone(zone, obj)
-  if not obj or obj.tag ~= "Card" then return end
-
-  local data = parseGMNotes(obj.getGMNotes())
-  if not data then return end
-
-  local hidden = isCardFaceDown(obj)
-
-
-
-  local colors_to_iterate = isFourPlayerMode() and {"Red", "Blue", "Green", "Purple"} or {"Red", "Blue"}
-
-  for _, color in ipairs(colors_to_iterate) do
-    if zone.guid == playerhandzones[color] then
-      ReplayLog.log("CARD_ENTERS_HAND", color,
-        { guid = obj.guid, card_id = data.slug, hidden = hidden },
-        "private")
-    elseif zone.guid == playerglimpsezones[color] then
-      ReplayLog.log("CARD_ENTERS_PEEK", color,
-        { guid = obj.guid, card_id = data.slug },
-        "private")
-    end
-  end
-end
-
-function onAdjustScoreRemote(params)
-  onAdjustScore(params.player_color, params.new_score)
-end
-
-function onAdjustScore(player_color, new_score)
-  ReplayLog.log("ADJUST_SCORE", player_color,
-    { new_score = new_score },
-    "public")
-end
-
-function onAdjustMightRemote(params)
-  onAdjustMight(params.obj, params.total_might)
-end
-
-function onAdjustMight(obj, total_might)
-  local data = parseGMNotes(obj.getGMNotes())
-  ReplayLog.log("ADJUST_MIGHT", player_color,
-    { guid = obj.guid, card_id = data.slug, total_might=total_might,
-      tapped=isTapped },
-    "public")
-end
-
-function onEquipGearRemote(params)
-  onEquipGear(params.unit_object, params.gear_object, params.player_color)
-end
-
-function onEquipGear(unit_object, gear_object, player_color)
-  local unit_data = parseGMNotes(unit_object.getGMNotes())
-  local gear_data = parseGMNotes(gear_object.getGMNotes())
-  ReplayLog.log("GEAR_EQUIPPED", player_color,
-    { unit_guid = unit_object.guid, gear_guid = gear_object.guid,
-      unit_card_id = unit_data.slug, gear_card_id = gear_data.slug,
-      tapped=isTapped },
-    "public")
 end
 
 function onObjectRotate(rotated_object, spin, flip, player_color, old_spin, old_flip)
     if rotated_object.tag ~= "Card" or rotated_object.getName() == "Quick Actions Panel"  then return end
 
     local data = parseGMNotes(rotated_object.getGMNotes())
-
-    local isHidden = flip==180
     local isTapped = not ((old_spin > 45) and math.abs(old_spin - 180) > 45)
-
-    if(flip~=old_flip)then
-      if(isHidden)then
-        ReplayLog.log("CARD_FLIPPED_DOWN", player_color,
-          { guid = rotated_object.guid, card_id = data.slug, hidden = isHidden },
-          "public")
-      else
-        ReplayLog.log("CARD_FLIPPED_UP", player_color,
-          { guid = rotated_object.guid, card_id = data.slug, hidden = isHidden },
-          "public")
-      end
-    end
-    if(spin~=old_spin)then
-      ReplayLog.log("CARD_ROTATED", player_color,
-        { guid = rotated_object.guid, card_id = data.slug, tapped=isTapped },
-        isHidden and "private" or "public")
-    end
 
     local type = data and data.type
     if type ~= "rune" then return end
@@ -4433,26 +4132,14 @@ function handleBottomDeck(droppedObject, player_color)
         deck_name = getDeckTypeFromTopCard(droppedObject)
         for _, card in ipairs(droppedObject.getObjects()) do
           local data = parseGMNotes(card.gm_notes)
-          if data then
-            ReplayLog.log("CARD_RECYCLE", player_color,
-              { guid = card.guid, card_id = data.slug },
-              "public")
-
-            if data.type == "rune" then
-              deck_name = "rune"
-            end
+          if data and data.type == "rune" then
+            deck_name = "rune"
           end
         end
     else
         local data = parseGMNotes(droppedObject.getGMNotes())
-        if data then
-          ReplayLog.log("CARD_RECYCLE", player_color,
-            { guid = droppedObject.guid,
-              card_id = data.slug},
-            "public")
-          if data.type == "rune" then
-            deck_name = "rune"
-          end
+        if data and data.type == "rune" then
+          deck_name = "rune"
         end
     end
     local deck = findPlayerDeckByName(player_color, deck_name)
@@ -5056,10 +4743,6 @@ function spawnFromNameFragment(nameFragment, player_color)
   Player[player_color].broadcast("Spawning: " .. name .. " [" .. slug .. "]", {0.6,1,0.6})
   local spawned_object = spawnFromToolsSlug(slug, Player[player_color])
   if spawned_object then
-    ReplayLog.log("CARD_SPAWNED", player_color,
-      { guid = spawned_object.guid,
-        card_id = slug },
-      "public")
     local menu_provider = Riftbound_CardMenu or Global.getVar("Riftbound_CardMenu")
     Wait.condition(
       function () menu_provider.call("init_card", spawned_object) end,

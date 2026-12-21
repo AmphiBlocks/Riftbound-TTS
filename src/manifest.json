@@ -7,7 +7,7 @@
       "file": "global/LuaScript.lua",
       "guid_path": [],
       "field": "LuaScript",
-      "sha256": "7a6f6ee3d9558678c808552acfd626bb1bf39c0a0a8290970991de352373504d"
+      "sha256": "0fcc53b82241f8080ecd1cd397aa25d04b33f92ac55e299d52512ddf8d054c9f"
     },
     {
       "file": "global/XmlUI.xml",
@@ -248,7 +248,7 @@
       "field": "LuaScript",
       "name": "Custom_Token",
       "nickname": "Red Points",
-      "sha256": "b696ef34480f185e2780c6d42bf12fff04a4257b2a4b9dab604cffd82f65ac4e"
+      "sha256": "f4a7d4abb969a49b670acdb6b891e271cd1c15eecdb48dbf701a315d6b758508"
     },
     {
       "file": "objects/96b1d7-blue-points/LuaScript.lua",
@@ -258,7 +258,7 @@
       "field": "LuaScript",
       "name": "Custom_Token",
       "nickname": "Blue Points",
-      "sha256": "3cd83964770fef9838e52f8f05c74c04f3569a9fd6f5e1064eab41411576e215"
+      "sha256": "44f29de2d4d0f758e02caa44eec1cb4b49d244464711138558c01e2c5ceb20ce"
     },
     {
       "file": "objects/96b1d8-green-points/LuaScript.lua",
@@ -268,7 +268,7 @@
       "field": "LuaScript",
       "name": "Custom_Token",
       "nickname": "Green Points",
-      "sha256": "3cd83964770fef9838e52f8f05c74c04f3569a9fd6f5e1064eab41411576e215"
+      "sha256": "44f29de2d4d0f758e02caa44eec1cb4b49d244464711138558c01e2c5ceb20ce"
     },
     {
       "file": "objects/96b1d9-purple-points/LuaScript.lua",
@@ -278,7 +278,7 @@
       "field": "LuaScript",
       "name": "Custom_Token",
       "nickname": "Purple Points",
-      "sha256": "3cd83964770fef9838e52f8f05c74c04f3569a9fd6f5e1064eab41411576e215"
+      "sha256": "44f29de2d4d0f758e02caa44eec1cb4b49d244464711138558c01e2c5ceb20ce"
     },
     {
       "file": "objects/7deec9-riftbound-card-menu/LuaScript.lua",
@@ -288,7 +288,7 @@
       "field": "LuaScript",
       "name": "PiecePack_Moons",
       "nickname": "Riftbound Card Menu",
-      "sha256": "3839ef891201da70de4416cfc4818a490ada4fc8ac3b2850468ce50cc05f5df9"
+      "sha256": "b868f3e77454e743b87d5aad08dd6e1c99ea449d5d870b49b8f33210eac77dfb"
     },
     {
       "file": "objects/7dffc9-riftbound-deck-codes/LuaScript.lua",

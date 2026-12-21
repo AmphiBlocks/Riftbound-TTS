@@ -303,8 +303,6 @@ function equip_to_overlapped_card(obj, player_color, alt_click)
         {0.6, 0.9, 1}
     )
 
-		Global.call("onEquipGearRemote", { unit_object = target, gear_object = obj, player_color = player_color })
-
 		local targetparsednotes={}
 		if obj.getGMNotes() ~= "" then
 			targetparsednotes = Global.call("parseGMNotes", target.getGMNotes())
@@ -451,10 +449,6 @@ function adjust_might(obj, player_color, alt_click, temp_delta_delta)
 	local gear_might_delta = might_data.gear_might_delta or 0
 	might_data.temp_might_delta = temp_might_delta+temp_delta_delta
 	enc.objSetPropData { obj = obj, propID = prop_id, data = { riftbound_might = might_data } }
-	Global.call("onAdjustMightRemote", {
-			obj = obj,
-			total_might = original_might+temp_might_delta+gear_might_delta
-	})
 	updateCardUI(obj)
 end
 
@@ -476,10 +470,6 @@ function reset_might(obj, player_color, alt_click)
 	local gear_might_delta = might_data.gear_might_delta or 0
 	might_data.temp_might_delta = 0
 	enc.objSetPropData { obj = obj, propID = prop_id, data = { riftbound_might = might_data } }
-	Global.call("onAdjustMightRemote", {
-			obj = obj,
-			total_might = original_might+temp_might_delta+gear_might_delta
-	})
 	updateCardUI(obj)
 end
 
