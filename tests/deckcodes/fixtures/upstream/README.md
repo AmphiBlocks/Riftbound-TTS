@@ -2,12 +2,12 @@
 
 `golden.json` and `golden-v6.json` are copied verbatim from
 [Piltover-Archive/RiftboundDeckCodes](https://github.com/Piltover-Archive/RiftboundDeckCodes)
-at commit `7b2c59830be02da7e34f2f1e275ee612d7b2f582` (2026-12-14, v1.6.0, adds `LGC = 7`),
+at commit `04db1cfff58a2120843ff3762c38149471c654d0` (2026-12-21, v1.7.0, adds `c = 4`),
 path `test/fixtures/`. They are licensed under Apache-2.0 (see `LICENSE` in this folder,
 Copyright 2025 PiltoverArchive).
 
 `../oracle.json` was generated with that same upstream commit's encoder by
-`tests/deckcodes/gen_oracle.js` (v5 sparse counts, SP cards, LGC cards).
+`tests/deckcodes/gen_oracle.js` (v5 sparse counts, SP cards, LGC cards, `c` variant).
 
 To re-sync after an upstream format change:
 

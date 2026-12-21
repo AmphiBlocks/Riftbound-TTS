@@ -1,4 +1,4 @@
--- Riftbound Deck Code library (Format 1, Version 3) for Tabletop Simulator
+-- Riftbound Deck Code library (Format 1, Versions 1-6) for Tabletop Simulator
 -- Mirrors: https://github.com/Piltover-Archive/RiftboundDeckCodes
 
 local bit = bit32 or bit
@@ -147,8 +147,12 @@ local VARIANT_MAP = rawget(_G, "VARIANT_MAP") or {
     s = 2,
     ["*"] = 2,
     b = 3,
+    c = 4,
 }
 _G.VARIANT_MAP = VARIANT_MAP
+
+M.SET_MAP = SET_MAP
+M.VARIANT_MAP = VARIANT_MAP
 
 -- Reverse lookup maps
 local SET_MAP_REV = {}
@@ -161,21 +165,56 @@ for k, v in pairs(VARIANT_MAP) do
     VARIANT_MAP_REV[v] = k
 end
 
+local function resolveVariant(varValue, signedSuffix, label)
+    if varValue == 2 then
+        return signedSuffix
+    end
+
+    local variantCode = VARIANT_MAP_REV[varValue]
+    if variantCode == nil then
+        if label then
+            error("Unknown variant code in " .. label .. ": " .. tostring(varValue))
+        end
+        error("Unknown variant code: " .. tostring(varValue))
+    end
+
+    return variantCode
+end
+
 ---------------------------------------------------------------------
 -- CARD CODE HELPERS
 ---------------------------------------------------------------------
 local function parseCardCode(cardCode)
-    local set, rest = cardCode:match("^([^%-]+)%-(.+)$")
-    if not set or not rest then
+    if type(cardCode) ~= "string" then
         error("Invalid card code format: " .. tostring(cardCode))
     end
 
-    local number, variant = rest:match("^(%d+)([a-z%*]?)$")
+    local set, rest = cardCode:match("^([^%-]+)%-(.+)$")
+    if not set or not rest or rest:find("-", 1, true) then
+        error("Invalid card code format: " .. tostring(cardCode))
+    end
+
+    local number, variant = rest:match("^(SP%d+)([a-z%*]?)$")
+    if not number then
+        number, variant = rest:match("^(R%d+)([a-z%*]?)$")
+    end
+    if not number then
+        number, variant = rest:match("^(%d+)([a-z%*]?)$")
+    end
     if not number then
         error("Invalid card code format: " .. tostring(cardCode))
     end
 
     return set, number, variant or ""
+end
+
+local function cardNumberSortKey(numStr)
+    if numStr:sub(1, 2) == "SP" then
+        return 2, tonumber(numStr:sub(3)) or 0
+    elseif numStr:sub(1, 1) == "R" then
+        return 1, tonumber(numStr:sub(2)) or 0
+    end
+    return 0, tonumber(numStr) or 0
 end
 
 local function groupBySetAndVariant(cards)
@@ -219,7 +258,15 @@ local function groupBySetAndVariant(cards)
 
     for _, group in ipairs(list) do
         table.sort(group.cardNumbers, function(a, b)
-            return tonumber(a) < tonumber(b)
+            local ra, na = cardNumberSortKey(a)
+            local rb, nb = cardNumberSortKey(b)
+            if ra ~= rb then
+                return ra < rb
+            end
+            if na ~= nb then
+                return na < nb
+            end
+            return a < b
         end)
     end
 
@@ -229,7 +276,7 @@ end
 ---------------------------------------------------------------------
 -- CARD NUMBER (v4+ may prefix each number with a flag byte)
 ---------------------------------------------------------------------
-local function readCardNumber(bytes, pos, flagged)
+local function readCardNumber(bytes, pos, flagged, label)
     local flag = 0x00
     if flagged then
         if pos.pos > #bytes then
@@ -249,7 +296,63 @@ local function readCardNumber(bytes, pos, flagged)
         return "SP" .. cardNumber -- special, unpadded
     end
 
+    if label then
+        error("Unknown card number flag in " .. label .. ": " .. tostring(flag))
+    end
     error("Unknown card number flag: " .. tostring(flag))
+end
+
+local function writeCardNumber(bytes, cardNumber, flagged)
+    if not flagged then
+        appendBytes(bytes, writeVarint(tonumber(cardNumber)))
+    elseif cardNumber:sub(1, 2) == "SP" then
+        bytes[#bytes + 1] = 0x02 -- special
+        appendBytes(bytes, writeVarint(tonumber(cardNumber:sub(3))))
+    elseif cardNumber:sub(1, 1) == "R" then
+        bytes[#bytes + 1] = 0x01 -- rune
+        appendBytes(bytes, writeVarint(tonumber(cardNumber:sub(2))))
+    else
+        bytes[#bytes + 1] = 0x00 -- normal
+        appendBytes(bytes, writeVarint(tonumber(cardNumber)))
+    end
+end
+
+local function encodeCardRef(cardCode, flagged, label)
+    local set, number, variant = parseCardCode(cardCode)
+    local setValue = SET_MAP[set]
+    if setValue == nil then
+        error("Unknown set in " .. label .. ": " .. tostring(set))
+    end
+
+    local variantValue = VARIANT_MAP[variant]
+    if variantValue == nil then
+        error("Unknown variant in " .. label .. ": " .. tostring(variant))
+    end
+
+    local bytes = { setValue, variantValue }
+    writeCardNumber(bytes, number, flagged)
+    return bytes
+end
+
+local function decodeCardRef(bytes, pos, signedSuffix, flagged, label)
+    if pos.pos + 1 > #bytes then
+        error("Unexpected EOF reading " .. label .. " set/variant")
+    end
+
+    local setValue = bytes[pos.pos]
+    local varValue = bytes[pos.pos + 1]
+    pos.pos = pos.pos + 2
+
+    local cardNumber = readCardNumber(bytes, pos, flagged, label)
+
+    local setCode = SET_MAP_REV[setValue]
+    if not setCode then
+        error("Unknown set code in " .. label .. ": " .. tostring(setValue))
+    end
+
+    local variantCode = resolveVariant(varValue, signedSuffix, label)
+
+    return setCode .. "-" .. cardNumber .. variantCode
 end
 
 ---------------------------------------------------------------------
@@ -295,23 +398,17 @@ local function decodeDeckSection(bytes, pos, maxCount, signedSuffix, flagged, sp
             pos.pos = pos.pos + 1
 
             local setCode = SET_MAP_REV[setValue]
-            local variantCode = nil
-
             if not setCode then
                 error("Unknown set code: " .. tostring(setValue))
             end
 
-            if varValue == 2 then
-                variantCode = signedSuffix
-            else
-                variantCode = VARIANT_MAP_REV[varValue]
-            end
+            local variantCode = resolveVariant(varValue, signedSuffix)
 
             for i = 1, numCards do
                 local cardNumber = readCardNumber(bytes, pos, flagged)
 
                 table.insert(results, {
-                    cardCode = setCode .. "-" .. cardNumber .. (variantCode or ""),
+                    cardCode = setCode .. "-" .. cardNumber .. variantCode,
                     count = count
                 })
             end
@@ -337,37 +434,23 @@ local function decodeChosenChampion(bytes, pos, signedSuffix, flagged)
         return nil
     end
 
-    -- Next: set (1 byte), variant (1 byte)
-    if pos.pos + 1 > #bytes then
-        error("Unexpected EOF reading chosen champion set/variant")
+    return decodeCardRef(bytes, pos, signedSuffix, flagged, "champion")
+end
+
+local function decodeAdditionalLegends(bytes, pos, signedSuffix, flagged)
+    signedSuffix = signedSuffix or "s"
+    local numLegends = readVarint(bytes, pos)
+    local legends = {}
+    for i = 1, numLegends do
+        legends[i] = decodeCardRef(bytes, pos, signedSuffix, flagged, "additional legend")
     end
-
-    local setValue = bytes[pos.pos]
-    local varValue = bytes[pos.pos + 1]
-    pos.pos = pos.pos + 2
-
-    local setCode = SET_MAP_REV[setValue]
-    if not setCode then
-        error("Unknown set code in chosen champion: " .. tostring(setValue))
-    end
-
-    local variantCode = nil
-    if varValue == 2 then
-        variantCode = signedSuffix
-    else
-        variantCode = VARIANT_MAP_REV[varValue]
-    end
-
-    -- Finally: card number (varint, flagged like the deck sections)
-    local cardNumber = readCardNumber(bytes, pos, flagged)
-
-    return setCode .. "-" .. cardNumber .. (variantCode or "")
+    return legends
 end
 
 ---------------------------------------------------------------------
 -- ENCODE A SECTION (main deck or sideboard)
 ---------------------------------------------------------------------
-local function encodeDeckSection(deck, maxCount)
+local function encodeDeckSection(deck, maxCount, flagged)
     local bytes = {}
 
     for count = maxCount, 1, -1 do
@@ -387,7 +470,52 @@ local function encodeDeckSection(deck, maxCount)
             bytes[#bytes + 1] = group.variant
 
             for _, cardNumber in ipairs(group.cardNumbers) do
-                appendBytes(bytes, writeVarint(tonumber(cardNumber)))
+                writeCardNumber(bytes, cardNumber, flagged)
+            end
+        end
+    end
+
+    return bytes
+end
+
+local function encodeDeckSectionSparse(deck, flagged)
+    local bytes = {}
+    local countSeen = {}
+    local counts = {}
+
+    for _, card in ipairs(deck) do
+        if card.count >= 1 and not countSeen[card.count] then
+            countSeen[card.count] = true
+            counts[#counts + 1] = card.count
+        end
+    end
+
+    table.sort(counts, function(a, b)
+        return a > b
+    end)
+
+    appendBytes(bytes, writeVarint(#counts))
+
+    for _, count in ipairs(counts) do
+        appendBytes(bytes, writeVarint(count))
+
+        local matching = {}
+        for _, card in ipairs(deck) do
+            if card.count == count then
+                matching[#matching + 1] = card
+            end
+        end
+
+        local groups = groupBySetAndVariant(matching)
+        appendBytes(bytes, writeVarint(#groups))
+
+        for _, group in ipairs(groups) do
+            appendBytes(bytes, writeVarint(#group.cardNumbers))
+            bytes[#bytes + 1] = group.set
+            bytes[#bytes + 1] = group.variant
+
+            for _, cardNumber in ipairs(group.cardNumbers) do
+                writeCardNumber(bytes, cardNumber, flagged)
             end
         end
     end
@@ -445,56 +573,142 @@ function M.decode(code, options)
     end
 
     -- Chosen champion (version 3+)
-    -- v6 appends an additional-legends block after this, which isn't read here
     local chosenChampion = nil
     if version >= 3 then
         chosenChampion = decodeChosenChampion(rawBytes, pos, signedSuffix, flagged)
+    end
+
+    -- Additional legends (version 6+)
+    local additionalLegends = nil
+    if version >= 6 then
+        additionalLegends = decodeAdditionalLegends(rawBytes, pos, signedSuffix, flagged)
     end
 
     return {
         mainDeck = main,
         sideDeck = side,
         chosenChampion = chosenChampion,
+        additionalLegends = additionalLegends,
         format = format,
         version = version,
     }
 end
 
-function M.encode(mainDeck, sideDeck, chosenChampion)
+local function validateDeckCounts(deck)
+    for _, card in ipairs(deck) do
+        if type(card.count) ~= "number" or card.count < 1 or math.floor(card.count) ~= card.count then
+            error("Invalid card count for " .. tostring(card.cardCode) .. ": " .. tostring(card.count))
+        end
+    end
+end
+
+local function hasPrefix(cardCode, prefix)
+    local _, number = parseCardCode(cardCode)
+    return number:sub(1, #prefix) == prefix
+end
+
+local function deckHasPrefix(deck, prefix)
+    for _, card in ipairs(deck) do
+        if hasPrefix(card.cardCode, prefix) then
+            return true
+        end
+    end
+    return false
+end
+
+local function listHasPrefix(list, prefix)
+    for _, code in ipairs(list) do
+        if hasPrefix(code, prefix) then
+            return true
+        end
+    end
+    return false
+end
+
+local function maxCardCount(deck)
+    local maxCount = 0
+    for _, card in ipairs(deck) do
+        if card.count > maxCount then
+            maxCount = card.count
+        end
+    end
+    return maxCount
+end
+
+function M.encode(mainDeck, sideDeck, chosenChampion, additionalLegends)
+    mainDeck = mainDeck or {}
+    sideDeck = sideDeck or {}
+    additionalLegends = additionalLegends or {}
+
+    validateDeckCounts(mainDeck)
+    validateDeckCounts(sideDeck)
+
+    for _, legend in ipairs(additionalLegends) do
+        if type(legend) ~= "string" or #legend == 0 then
+            error("Invalid additional legend: " .. tostring(legend))
+        end
+    end
+
+    local hasChampion = chosenChampion ~= nil and chosenChampion ~= ""
+    local needsV4 = deckHasPrefix(mainDeck, "R")
+        or deckHasPrefix(sideDeck, "R")
+        or (hasChampion and hasPrefix(chosenChampion, "R"))
+        or listHasPrefix(additionalLegends, "R")
+    local anySpecial = deckHasPrefix(mainDeck, "SP")
+        or deckHasPrefix(sideDeck, "SP")
+        or (hasChampion and hasPrefix(chosenChampion, "SP"))
+        or listHasPrefix(additionalLegends, "SP")
+    local needsV5 = maxCardCount(mainDeck) > 12 or maxCardCount(sideDeck) > 3
+    local needsV6 = #additionalLegends > 0
+
+    local version = 3
+    if needsV6 then
+        version = 6
+    elseif needsV5 or anySpecial then
+        version = 5
+    elseif needsV4 then
+        version = 4
+    end
+
+    local flagged = needsV4 or anySpecial
     local bytes = {}
 
-    -- Always emit format 1, version 3 for parity with TS
-    bytes[#bytes + 1] = bit.bor(bit.lshift(1, 4), 3)
+    -- Format 1 + selected version
+    bytes[#bytes + 1] = bit.bor(bit.lshift(1, 4), version)
 
-    appendBytes(bytes, encodeDeckSection(mainDeck or {}, 12))
-    appendBytes(bytes, encodeDeckSection(sideDeck or {}, 3))
+    if version >= 5 then
+        bytes[#bytes + 1] = flagged and 1 or 0
+        appendBytes(bytes, encodeDeckSectionSparse(mainDeck, flagged))
+        appendBytes(bytes, encodeDeckSectionSparse(sideDeck, flagged))
+    else
+        appendBytes(bytes, encodeDeckSection(mainDeck, 12, flagged))
+        appendBytes(bytes, encodeDeckSection(sideDeck, 3, flagged))
+    end
 
-    if chosenChampion then
-        local set, number, variant = parseCardCode(chosenChampion)
-        local setValue = SET_MAP[set]
-        if setValue == nil then
-            error("Unknown set in chosen champion: " .. tostring(set))
-        end
-
-        local variantValue = VARIANT_MAP[variant]
-        if variantValue == nil then
-            error("Unknown variant in chosen champion: " .. tostring(variant))
-        end
-
+    if hasChampion then
         bytes[#bytes + 1] = 0x01
-        bytes[#bytes + 1] = setValue
-        bytes[#bytes + 1] = variantValue
-        appendBytes(bytes, writeVarint(tonumber(number)))
+        appendBytes(bytes, encodeCardRef(chosenChampion, flagged, "chosen champion"))
     else
         bytes[#bytes + 1] = 0x00
+    end
+
+    if version >= 6 then
+        appendBytes(bytes, writeVarint(#additionalLegends))
+        for _, legend in ipairs(additionalLegends) do
+            appendBytes(bytes, encodeCardRef(legend, flagged, "additional legend"))
+        end
     end
 
     return base32Encode(bytes)
 end
 
+DeckCodes = M
+decode = M.decode
+encode = M.encode
+
 function decode_json(params)
   local code = params.code
-  local decoded = M.decode(code)
+  local decoded = M.decode(code, params.options)
   if not decoded then
     return nil -- not a deck code
   end
