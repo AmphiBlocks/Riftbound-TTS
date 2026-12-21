@@ -176,5 +176,137 @@
       ],
       "sideboard": []
     }
+  },
+  {
+    "name": "c variant normal main (v3)",
+    "code": "CMAAAAAAAAAAAAAAAEAQABAHAEAQAAAHAEAQGBAPAAAAAAA",
+    "decoded": {
+      "mainDeck": [
+        {
+          "cardCode": "OGN-007c",
+          "count": 3
+        },
+        {
+          "cardCode": "OGN-007",
+          "count": 2
+        },
+        {
+          "cardCode": "SFD-015c",
+          "count": 1
+        }
+      ],
+      "sideboard": []
+    }
+  },
+  {
+    "name": "c variant rune SFD-R01c (v4)",
+    "code": "CQAAAAAAAAAQCAYEAEAQAAIBAMCACAQAAEAQAAAAA4AQCAYAAEAQAAAAAAAA",
+    "decoded": {
+      "mainDeck": [
+        {
+          "cardCode": "SFD-R01c",
+          "count": 7
+        },
+        {
+          "cardCode": "SFD-R02c",
+          "count": 5
+        },
+        {
+          "cardCode": "OGN-007",
+          "count": 3
+        },
+        {
+          "cardCode": "SFD-R01",
+          "count": 2
+        }
+      ],
+      "sideboard": []
+    }
+  },
+  {
+    "name": "c variant normal+rune sideboard",
+    "code": "CQAAAAAAAAAAAAAAAEAQAAAAA4AAAAABAEAAIAAWAEAQGBABAMAA",
+    "decoded": {
+      "mainDeck": [
+        {
+          "cardCode": "OGN-007",
+          "count": 3
+        }
+      ],
+      "sideboard": [
+        {
+          "cardCode": "OGN-022c",
+          "count": 2
+        },
+        {
+          "cardCode": "SFD-R03c",
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "c variant chosen champion (normal)",
+    "code": "CMAAAAAAAAAAAAAAAEAQAAAHAAAAAAAAAEAAIZY",
+    "decoded": {
+      "mainDeck": [
+        {
+          "cardCode": "OGN-007",
+          "count": 3
+        }
+      ],
+      "sideboard": [],
+      "chosenChampion": "OGN-103c"
+    }
+  },
+  {
+    "name": "c variant chosen champion (rune)",
+    "code": "CQAAAAAAAAAAAAAAAEAQAAAAA4AAAAAAAAAQGBABAE",
+    "decoded": {
+      "mainDeck": [
+        {
+          "cardCode": "OGN-007",
+          "count": 3
+        }
+      ],
+      "sideboard": [],
+      "chosenChampion": "SFD-R01c"
+    }
+  },
+  {
+    "name": "c variant additional legends (v6)",
+    "code": "CYAQCAYBAEAAAAAEAAAQABAABEBQABAAUQBAGBABAIAAAAEYAI",
+    "decoded": {
+      "mainDeck": [
+        {
+          "cardCode": "OGN-004",
+          "count": 3
+        }
+      ],
+      "sideboard": [],
+      "chosenChampion": "OGN-009c",
+      "additionalLegends": [
+        "OGN-292c",
+        "SFD-R02c",
+        "OGN-280"
+      ]
+    }
+  },
+  {
+    "name": "c variant high-copy and SP (v5)",
+    "code": "CUAQEFABAECQIADBAEAQCBIEAIAQAAA",
+    "decoded": {
+      "mainDeck": [
+        {
+          "cardCode": "VEN-097c",
+          "count": 20
+        },
+        {
+          "cardCode": "VEN-SP1c",
+          "count": 1
+        }
+      ],
+      "sideboard": []
+    }
   }
 ]

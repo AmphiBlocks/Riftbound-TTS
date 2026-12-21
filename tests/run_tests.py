@@ -42,13 +42,17 @@ def build_vectors() -> Path:
     for path in [FIX / "upstream" / "golden.json", FIX / "upstream" / "golden-v6.json", FIX / "oracle.json"]:
         for case in json.loads(path.read_text(encoding="utf-8")):
             d = case["decoded"]
-            vectors.append({
+            entry = {
                 "name": case["name"],
                 "code": case["code"],
                 "main": d["mainDeck"],
                 "side": d.get("sideboard", []),
                 "champ": d.get("chosenChampion"),
-            })
+                "legends": d.get("additionalLegends"),
+            }
+            if "input" in case:
+                entry["input"] = case["input"]
+            vectors.append(entry)
     BUILD.mkdir(parents=True, exist_ok=True)
     out = BUILD / "vectors.lua"
     out.write_text("return " + lua_literal(vectors) + "\n", encoding="utf-8", newline="\n")
