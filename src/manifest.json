@@ -7,13 +7,13 @@
       "file": "global/LuaScript.lua",
       "guid_path": [],
       "field": "LuaScript",
-      "sha256": "307f02f969b6c194846554038aaa493c4fbdf38947b123dc7dba91eb550b1177"
+      "sha256": "eedbb551341d6e14cf3b8c0bb89fed8b71eeb2f2376fbf47a59e70af9f4a4bf3"
     },
     {
       "file": "global/XmlUI.xml",
       "guid_path": [],
       "field": "XmlUI",
-      "sha256": "1179aa79661981b91aca2c5f0cc8c0c4f64adf3a78a7b75b07ccce8318451bc9"
+      "sha256": "5bf291bf0243a5d3f468945b008709ec75691ca335c78cd4856e49c337e5206f"
     },
     {
       "file": "objects/5ddb44.7ec8c2-float-token/LuaScript.lua",

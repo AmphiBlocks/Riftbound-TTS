@@ -95,6 +95,8 @@ function sendAnalytics(eventName, player, extra)
   )
 end
 
+DISCORD_INVITE_URL = "https://discord.gg/5q8FrMgnK"
+
 function onLoad()
   analyticsSessionID = os.time()
   sendAnalytics("load", Player["White"], nil)
@@ -103,6 +105,7 @@ function onLoad()
   end, 0.5)
   print("Type 'spawn cardname' to spawn a card with that name.")
   print("Type 'tutor cardname' to grab that card out of your deck.")
+  print("Bugs or feedback? Type '!discord' to open the Discord link (" .. DISCORD_INVITE_URL .. ").")
 end
 
 function toggleAnalytics(player,value,index)
@@ -429,6 +432,66 @@ end
 function toggleOptionsLayout(player)
   toggleVisibility(player, "options_layout")
   toggleVisibility(player, "menu_layout")
+end
+
+local function isDiscordPanelVisibleForPlayer(player)
+  if not player or not player.color or player.color == "" then return false end
+  local visibility = Global.UI.getAttribute("discord_layout", "visibility") or "Pink"
+  for token in string.gmatch(visibility, "[^|]+") do
+    if token == player.color then
+      return true
+    end
+  end
+  return false
+end
+
+local function setDiscordPanelVisible(player, shouldShow)
+  if not player or not player.color or player.color == "" then return end
+  local visibility = Global.UI.getAttribute("discord_layout", "visibility") or "Pink"
+  local tokens = {}
+  local present = false
+  for token in string.gmatch(visibility, "[^|]+") do
+    if token == player.color then
+      present = true
+      if shouldShow then
+        table.insert(tokens, token)
+      end
+    else
+      table.insert(tokens, token)
+    end
+  end
+  if shouldShow and not present then
+    table.insert(tokens, player.color)
+  end
+  if #tokens == 0 then
+    table.insert(tokens, "Pink")
+  end
+  Global.UI.setAttribute("discord_layout", "visibility", table.concat(tokens, "|"))
+  if shouldShow then
+    Global.UI.setAttribute("discord_url_input", "text", DISCORD_INVITE_URL)
+  end
+end
+
+function openDiscordLayout(player)
+  setDiscordPanelVisible(player, true)
+end
+
+function closeDiscordLayout(player)
+  setDiscordPanelVisible(player, false)
+end
+
+function toggleDiscordLayout(player)
+  setDiscordPanelVisible(player, not isDiscordPanelVisibleForPlayer(player))
+end
+
+function resetDiscordInviteInput(player, value, id)
+  local targetId = (id and id ~= "") and id or "discord_url_input"
+  if value ~= DISCORD_INVITE_URL then
+    Global.UI.setAttribute(targetId, "text", "")
+    Wait.frames(function()
+      Global.UI.setAttribute(targetId, "text", DISCORD_INVITE_URL)
+    end, 1)
+  end
 end
 
 function toggleQuickHelp(player)
@@ -4834,6 +4897,15 @@ end
 
 function onChat(message, player)
     local m = (message or ""):lower()
+    local trimmed = m:match("^%s*(.-)%s*$")
+
+    if trimmed == "!discord" or trimmed == "discord" then
+        openDiscordLayout(player)
+        if player and player.color and player.color ~= "" then
+            printToColor("Bugs / feedback Discord: " .. DISCORD_INVITE_URL, player.color, {0.6, 0.75, 1})
+        end
+        return false
+    end
 
     if m:sub(1,6) == "spawn " then
         local query = message:sub(7):match("^%s*(.-)%s*$")
