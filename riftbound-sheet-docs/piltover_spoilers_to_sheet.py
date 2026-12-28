@@ -42,7 +42,9 @@ CARD_OVERRIDES = {
     "RAD-114": {"card_name": "Riven, Deserter"},
     "RAD-114a": {"card_name": "Riven, Deserter"},
     "RAD-163": {"card_name": "Hunters' Circle"},
+    "UNL-T07": {"might": "3"},
     "VEN-T01": {"equip_might": "0"},
+    "VEN-T05": {"might": "0"},
     "VEN-188": {"card_name": "Mel, Defiant Soul", "tts-type": "Legend"},
     "VEN-189": {"card_name": "Akali, Rogue Assassin", "tts-type": "Legend"},
     "VEN-190": {"card_name": "Renekton, Butcher of the Sands", "tts-type": "Legend"},
@@ -1157,6 +1159,7 @@ def clear_shifted_columns(set_code, token):
 def set_spawn_defaults(set_code, token):
     defaults = {
         "UNL": {
+            "UNL-018": "Gold",
             "UNL-040": "XP Tracker",
             "UNL-044": "Bird",
             "UNL-048": "Sprite",
@@ -1188,7 +1191,15 @@ def set_spawn_defaults(set_code, token):
             "UNL-233s": "Brush",
         },
         "VEN": {
+            "VEN-051": "Mech",
+            "VEN-176": "OGN-271",
             "VEN-T01": "Empower",
+        },
+        "RAD": {
+            "RAD-022": "Gold;OGN-271;Mech",
+        },
+        "LGC": {
+            "LGC-214": "Scrap",
         },
     }
     desired = defaults.get(set_code, {})
@@ -1203,11 +1214,23 @@ def set_spawn_defaults(set_code, token):
         effect_lower = effect.lower()
 
         spawn = desired.get(card_id, "")
-        if not spawn and set_code == "VEN":
+        if not spawn and set_code in {"VEN", "RAD", "LGC"} and card_id.startswith(f"{set_code}-"):
             if "shadow clone unit token" in effect_lower:
                 spawn = "Shadow Clone"
             elif "tentacle unit token" in effect_lower or "tentacle unit tokens" in effect_lower:
                 spawn = "Tentacle"
+            elif "bomb gear token" in effect_lower or "bomb token" in effect_lower:
+                spawn = "Bomb"
+            elif "bird unit token" in effect_lower or "bird token" in effect_lower:
+                spawn = "Bird"
+            elif "mech unit token" in effect_lower:
+                spawn = "Mech"
+            elif "recruit unit token" in effect_lower:
+                spawn = "OGN-271"
+            elif "gold gear token" in effect_lower:
+                spawn = "Gold"
+            elif "scrap gear token" in effect_lower:
+                spawn = "Scrap"
             elif "empower" in effect_lower and not current_spawn:
                 spawn = "Empower"
         if not spawn:
