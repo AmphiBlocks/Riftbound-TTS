@@ -65,7 +65,8 @@ function updateRuneCountsUI(runeCounts)
     end
 
     local children = {}
-    for i = 1, 4 do
+    local slotCount = math.max(4, #runeCounts)
+    for i = 1, slotCount do
         table.insert(children, makeTextEntry(runeCounts[i]))
     end
 

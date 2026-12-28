@@ -7,7 +7,7 @@
       "file": "global/LuaScript.lua",
       "guid_path": [],
       "field": "LuaScript",
-      "sha256": "eedbb551341d6e14cf3b8c0bb89fed8b71eeb2f2376fbf47a59e70af9f4a4bf3"
+      "sha256": "8715b7a862980cb8efb3a82942a18a9e4c6b48b86f21edee63b217fd5b3feea5"
     },
     {
       "file": "global/XmlUI.xml",
@@ -136,7 +136,7 @@
       "field": "LuaScript",
       "name": "PiecePack_Arms",
       "nickname": "Riftbound_CardLibrary",
-      "sha256": "e6558b8b41833ac2f75d84d2250454dac308776eb22f7efb1c7d6a6f1cecb922"
+      "sha256": "2fbae3c2f7438c21180a4de83302c564fb725a887cc0295bffb634e467aa83fc"
     },
     {
       "file": "objects/c2d324-riftbound-collationlibrary/LuaScript.lua",
@@ -328,7 +328,7 @@
       "field": "LuaScript",
       "name": "Custom_Tile",
       "nickname": "Purple Playmat Template",
-      "sha256": "28bb58aad75c72545af3760ae02422b218f92ad28175830cf2fe0ca54be0bda5"
+      "sha256": "b0abd7e2c1d0803af6a98b6a14f1810485b0525f279fc51f3bc5a6af3287a61e"
     },
     {
       "file": "objects/a251c2-purple-playmat-template/XmlUI.xml",
@@ -348,7 +348,7 @@
       "field": "LuaScript",
       "name": "Custom_Tile",
       "nickname": "Green Playmat Template",
-      "sha256": "28bb58aad75c72545af3760ae02422b218f92ad28175830cf2fe0ca54be0bda5"
+      "sha256": "b0abd7e2c1d0803af6a98b6a14f1810485b0525f279fc51f3bc5a6af3287a61e"
     },
     {
       "file": "objects/53ddd0-green-playmat-template/XmlUI.xml",
@@ -368,7 +368,7 @@
       "field": "LuaScript",
       "name": "Custom_Tile",
       "nickname": "Blue Playmat Template",
-      "sha256": "28bb58aad75c72545af3760ae02422b218f92ad28175830cf2fe0ca54be0bda5"
+      "sha256": "b0abd7e2c1d0803af6a98b6a14f1810485b0525f279fc51f3bc5a6af3287a61e"
     },
     {
       "file": "objects/f0607e-blue-playmat-template/XmlUI.xml",
@@ -388,7 +388,7 @@
       "field": "LuaScript",
       "name": "Custom_Tile",
       "nickname": "Red Playmat Template",
-      "sha256": "28bb58aad75c72545af3760ae02422b218f92ad28175830cf2fe0ca54be0bda5"
+      "sha256": "b0abd7e2c1d0803af6a98b6a14f1810485b0525f279fc51f3bc5a6af3287a61e"
     },
     {
       "file": "objects/35894d-red-playmat-template/XmlUI.xml",

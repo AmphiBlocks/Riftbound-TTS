@@ -215,10 +215,8 @@ local function normalizePlaymatImageUrl(url)
   return s
 end
 
-local function detectPlaymatModeFromObject(mat)
-  if not mat then return nil end
-  local custom = mat.getCustomObject() or {}
-  local image = normalizePlaymatImageUrl(custom.image)
+local function detectPlaymatModeFromUrl(url)
+  local image = normalizePlaymatImageUrl(url)
   if image == "" then return nil end
 
   local smallUrl = normalizePlaymatImageUrl(playmat_size_url.small)
@@ -229,6 +227,12 @@ local function detectPlaymatModeFromObject(mat)
   if image:find("13464931927252746682", 1, true) then return "small" end
   if image:find("16392939827982872150", 1, true) then return "big" end
   return nil
+end
+
+local function detectPlaymatModeFromObject(mat)
+  if not mat then return nil end
+  local custom = mat.getCustomObject() or {}
+  return detectPlaymatModeFromUrl(custom.image)
 end
 
 function syncPlaymatModesFromCurrentArt()
@@ -939,6 +943,15 @@ local function applyPlaymatSizeForColor(player_color, new_mode, moveDecks)
     local reloaded = getObjectFromGUID(matGuid)
     if not reloaded then return end
 
+    local currentScale = reloaded.getScale()
+    if math.abs(currentScale.x - currentScale.z) > 0.001 then
+      reloaded.setScale({
+        x = currentScale.z,
+        y = currentScale.y,
+        z = currentScale.z
+      })
+    end
+
     reloaded.setSnapPoints({})
     setMatSnapPoints(reloaded)
     if moveDecks then
@@ -1144,6 +1157,16 @@ function setPlaymatImage(player, imageUrl)
       return
     end
 
+    local old_mode = getPlaymatModeByColor(player_color)
+    local new_mode = detectPlaymatModeFromUrl(imageUrl) or "small"
+    local decksByZone = nil
+    if old_mode ~= new_mode then
+      decksByZone = captureDecksForMatResize(player_color)
+      playmat_size_by_color[player_color] = new_mode
+      moveQuickActionPanelForMatSizeChange(player_color, old_mode, new_mode)
+      applyChampionZoneAndBaseForMatSizeChange(player_color, old_mode, new_mode)
+    end
+
     -- Update the image
     local custom = originalObj.getCustomObject()
     custom.image = imageUrl
@@ -1159,23 +1182,39 @@ function setPlaymatImage(player, imageUrl)
                 return false  -- Try again
             end
 
-            local bounds = obj.getBounds().size
-            local actualWidth = bounds.x
-            if actualWidth == 0 then
-                print("Bounds not ready yet...")
-                return false  -- Try again
+            local scaleFactor = 1
+            if new_mode == "big" then
+                local currentScale = obj.getScale()
+                if math.abs(currentScale.x - currentScale.z) > 0.001 then
+                    obj.setScale({
+                        x = currentScale.z,
+                        y = currentScale.y,
+                        z = currentScale.z
+                    })
+                end
+            else
+                local bounds = obj.getBounds().size
+                local actualWidth = bounds.x
+                if actualWidth == 0 then
+                    print("Bounds not ready yet...")
+                    return false  -- Try again
+                end
+
+                -- Rescale X to match target width
+                local currentScale = obj.getScale()
+                scaleFactor = target_playmat_width / actualWidth
+                obj.setScale({
+                    x = currentScale.x * scaleFactor,
+                    y = currentScale.y,
+                    z = currentScale.z
+                })
             end
 
-            -- Rescale X to match target width
-            local currentScale = obj.getScale()
-            local scaleFactor = target_playmat_width / actualWidth
-            obj.setScale({
-                x = currentScale.x * scaleFactor,
-                y = currentScale.y,
-                z = currentScale.z
-            })
-
+            obj.setSnapPoints({})
             setMatSnapPoints(obj, scaleFactor)
+            if decksByZone then
+                repositionCapturedDecksForMatResize(player_color, decksByZone)
+            end
             return true  -- Done
     end, 0.5)
 end
@@ -3936,6 +3975,34 @@ local RUNE_PILE_ORDER = {
   "color2_untapped","color2_tapped",
 }
 
+function getRunePileLayout(numColors)
+  local count = math.max(2, tonumber(numColors) or 2)
+  if count <= 2 then
+    return pilePositions, RUNE_PILE_ORDER
+  end
+
+  local positions = {}
+  local order = {}
+  local totalSlots = count * 2
+  local minX = -9.5
+  local maxX = 9.5
+  local stepX = (maxX - minX) / (totalSlots - 1)
+
+  for colorIdx = 1, count do
+    local untappedKey = "color" .. colorIdx .. "_untapped"
+    local tappedKey   = "color" .. colorIdx .. "_tapped"
+    local untappedSlot = (colorIdx - 1) * 2
+    local tappedSlot   = untappedSlot + 1
+
+    positions[untappedKey] = { x = minX + untappedSlot * stepX, y = 0.2, z = 1.25 }
+    positions[tappedKey]   = { x = minX + tappedSlot * stepX,   y = 0.2, z = 1.25 }
+    table.insert(order, untappedKey)
+    table.insert(order, tappedKey)
+  end
+
+  return positions, order
+end
+
 -- tappedRune: the rune that was just rotated (may be nil)
 -- tappedState: boolean, true=tapped, false=untapped (only relevant if tappedRune is non-nil)
 function repositionAllRunesInZone(player_color, tappedRune, tappedState)
@@ -3981,9 +4048,6 @@ function repositionAllRunesInZone(player_color, tappedRune, tappedState)
                 local color_identity = data.color_identity
                 local color = normalizeRuneColor(color_identity)
                 local colorIdx = getColorIndex(player_color, color)
-                if colorIdx > 2 then
-                  colorIdx = 2
-                end
                 local isTapped
                 if tappedRune and obj == tappedRune then
                     -- override: trust the state from onObjectRotate
@@ -4021,15 +4085,15 @@ function repositionAllRunesInZone(player_color, tappedRune, tappedState)
 
     local rotationMultiplier = rotationIsFlipped and -1 or 1
 
+    local numColors   = math.max(2, #getPlayerRuneColors(player_color))
+    local activePositions = getRunePileLayout(numColors)
     local baseY       = 1.00
-    local fanStepX    = -0.75 * rotationMultiplier  -- how much to fan along X
+    local fanStepX    = (numColors > 2 and -0.55 or -0.75) * rotationMultiplier  -- how much to fan along X
     local fanStepZ    = 0.4 * rotationMultiplier  -- how much to fan along Z
     local heightStep  = 0.08   -- how much higher each step on the positive side
 
-    local runeCounts = {}
-
     for pileKey, runeDict in pairs(runesByPile) do
-    local posOffset = pilePositions[pileKey]
+    local posOffset = activePositions[pileKey]
     if posOffset then
         local orderedGUIDs = pileMap[pileKey] or {}
         local runes = {}
@@ -4080,15 +4144,16 @@ function repositionAllRunesInZone(player_color, tappedRune, tappedState)
             rune.setRotation(Vector(zoneRot.x, yaw, zoneRot.z))
         end
     end
+    end
 
     inscriptRuneCounts(player_color)
-
-  end
 end
 
 function inscriptRuneCounts(player_color)
     local runeCounts = {}
     local runesByPile = playerRunesByPile[player_color] or {}
+    local playerColors = getPlayerRuneColors(player_color)
+    local _, pileOrder = getRunePileLayout(math.max(2, #playerColors))
 
     -- compute total runes across all piles
     local totalRunes = 0
@@ -4098,9 +4163,9 @@ function inscriptRuneCounts(player_color)
         end
     end
 
-    for _, pileKey in ipairs(RUNE_PILE_ORDER) do
+    for _, pileKey in ipairs(pileOrder) do
         local colorIdx  = tonumber(pileKey:match("color(%d+)"))
-        local colorName = getPlayerRuneColors(player_color)[colorIdx]
+        local colorName = playerColors[colorIdx]
         local palette   = RUNE_COUNT_COLORS[colorName]
 
         local count = 0
@@ -4118,9 +4183,11 @@ function inscriptRuneCounts(player_color)
     end
 
     local playmat = getPlaymat(player_color)
-    playmat.call("InscriptRuneCountsRemote", {
-        runeCounts = runeCounts,
-    })
+    if playmat then
+      playmat.call("InscriptRuneCountsRemote", {
+          runeCounts = runeCounts,
+      })
+    end
 end
 
 -- Helper: Normalize rune color

@@ -70,6 +70,7 @@ def main() -> int:
         ["tests/deckcodes/test_deckcodes.lua", root, vectors.as_posix()],
         ["tests/deckcodes/test_global_decode.lua", root],
         ["tests/deckcodes/test_end_to_end.lua", root, vectors.as_posix()],
+        ["tests/test_workshop_fixes.lua", root],
     ]
     failed = []
     for script, *rest in suites:
